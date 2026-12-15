@@ -230,7 +230,7 @@ function Nav({ label, actions, pill }) {
 
 function HomepageMock() {
   return (
-    <Chrome url="midlifewellness.example.org">
+    <Chrome url="concept build preview">
       <Nav
         label="Midlife Wellness"
         actions={["Directory", "Events", "Resources"]}
@@ -325,7 +325,7 @@ function ProfileMock() {
           <div className="sc">
             <div className="h">Contact</div>
             <p>(312) 555-0142</p>
-            <p>hello@example.org</p>
+            <p>Concept build. No real organisation.</p>
           </div>
         </div>
         <div className="mlw-pfmain">

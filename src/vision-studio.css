@@ -1,0 +1,78 @@
+.vs-page { padding: 80px 0 120px; }
+.vs-intro { max-width: 760px; margin-bottom: 40px; }
+.vs-intro h1 { font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.1; margin: 12px 0 18px; }
+.vs-intro p { color: var(--muted, #a8b0c0); line-height: 1.7; }
+.vs-reassure { font-size: 12px; color: var(--gold, #e2ae35); margin-top: 10px; }
+
+.vs-progress { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin-bottom: 32px; }
+.vs-progress-step { display: flex; align-items: center; gap: 8px; padding: 10px; min-width: 0; border: 1px solid var(--line, #1a2333); background: var(--panel, #0c1526); opacity: 0.5; }
+.vs-progress-step.is-done { opacity: 0.85; }
+.vs-progress-step.is-current { border-color: var(--gold, #e2ae35); opacity: 1; }
+.vs-progress-dot { flex: none; width: 22px; height: 22px; display: grid; place-items: center; font-size: 11px; font-weight: 700; border: 1px solid var(--gold, #e2ae35); color: var(--gold, #e2ae35); }
+.vs-progress-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (max-width: 720px) {
+  .vs-progress { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vs-progress-step { padding: 8px; gap: 6px; }
+  .vs-progress-label { font-size: 9px; letter-spacing: 0.01em; white-space: normal; line-height: 1.2; overflow: visible; text-overflow: clip; }
+}
+
+.vs-card { background: var(--panel, #0c1526); border: 1px solid var(--line, #1a2333); padding: 32px; display: grid; gap: 20px; max-width: 760px; }
+.vs-step-title { font-size: 1.2rem; margin: 0 0 4px; }
+.vs-help { color: var(--muted, #a8b0c0); font-size: 13px; margin: 0; }
+
+.vs-field { display: grid; gap: 8px; color: var(--cream, #f4f1e7); font-size: 11px; font-weight: 600; }
+.vs-label { text-transform: uppercase; letter-spacing: 0.08em; }
+.vs-field input, .vs-field textarea, .vs-field select {
+  width: 100%; padding: 14px; background: var(--bg, #060b16); border: 1px solid var(--line, #1a2333);
+  border-radius: 0; outline: none; color: var(--cream, #f4f1e7); font-size: 13px; resize: vertical; transition: border-color 0.2s ease;
+}
+.vs-field input:focus, .vs-field textarea:focus, .vs-field select:focus { border-color: var(--gold, #e2ae35); }
+.vs-hint { font-size: 10px; color: var(--muted, #a8b0c0); font-weight: 400; text-transform: none; letter-spacing: 0; }
+.vs-error { font-size: 11px; color: #ff7b7b; }
+
+.vs-chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.vs-chip { padding: 10px 14px; background: var(--bg, #060b16); border: 1px solid var(--line, #1a2333); color: var(--cream, #f4f1e7); font-size: 12px; cursor: pointer; transition: all 0.2s ease; }
+.vs-chip.is-on { border-color: var(--gold, #e2ae35); color: var(--gold, #e2ae35); background: rgba(226,174,53,0.08); }
+
+.vs-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; color: var(--cream, #f4f1e7); }
+.vs-consent input { width: auto; margin-top: 3px; }
+
+.vs-review { display: grid; gap: 12px; }
+.vs-review-row { display: grid; grid-template-columns: 160px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line, #1a2333); }
+.vs-review-key { font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold, #e2ae35); }
+.vs-review-val { font-size: 13px; color: var(--cream, #f4f1e7); white-space: pre-wrap; }
+
+.vs-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 8px; }
+.vs-note { font-size: 11px; color: var(--muted, #a8b0c0); margin-top: 24px; }
+
+.vs-preview-toolbar { display: flex; gap: 10px; margin-bottom: 16px; }
+.vs-preview-frame { background: #fff; border: 1px solid var(--line, #1a2333); padding: 0; overflow: hidden; }
+.vs-preview-frame.is-mobile { max-width: 380px; margin: 0 auto; }
+.vs-mock { padding: 24px; color: #1a1a1a; background: #f7f5ef; font-family: system-ui, sans-serif; }
+.vs-mock-header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 16px; border-bottom: 1px solid #ddd; }
+.vs-mock-brand { font-weight: 700; color: #1a1a1a; }
+.vs-mock-nav { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: #555; }
+.vs-page { overflow-x: hidden; }
+.vs-mock-hero { padding: 40px 0; text-align: center; }
+.vs-mock-hero h2 { font-size: 1.6rem; margin: 0 0 12px; color: #1a1a1a; }
+.vs-mock-hero p { color: #555; max-width: 520px; margin: 0 auto 20px; }
+.vs-mock-cta { padding: 12px 20px; background: #1a1a1a; color: #fff; border: none; cursor: pointer; }
+.vs-mock-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 24px 0; }
+@media (max-width: 640px) { .vs-mock-cards { grid-template-columns: 1fr; } }
+.vs-mock-card { background: #fff; padding: 16px; border: 1px solid #eee; }
+.vs-mock-card h3 { margin: 0 0 6px; font-size: 1rem; color: #1a1a1a; }
+.vs-mock-card p { font-size: 13px; color: #555; margin: 0; }
+.vs-mock-trust { padding: 16px; background: #fff3cd; border: 1px solid #ffe08a; font-size: 12px; color: #665; margin-bottom: 16px; }
+.vs-mock-form { display: grid; gap: 10px; padding: 20px; background: #fff; border: 1px solid #eee; }
+.vs-mock-form h3 { margin: 0; color: #1a1a1a; }
+.vs-mock-form p { font-size: 12px; color: #888; margin: 0; }
+.vs-mock-form input { padding: 10px; border: 1px solid #ddd; }
+.vs-mock-form button { padding: 10px; background: #ccc; border: none; color: #555; }
+
+.vs-pipeline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.vs-pipe-stage { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border: 1px solid var(--line, #1a2333); background: var(--bg, #060b16); color: var(--cream, #f4f1e7); font-size: 12px; }
+.vs-pipe-num { color: var(--gold, #e2ae35); font-weight: 700; }
+.vs-workflow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.vs-wf-node { display: inline-flex; align-items: center; gap: 6px; padding: 10px 14px; border: 1px solid var(--line, #1a2333); background: var(--bg, #060b16); color: var(--cream, #f4f1e7); font-size: 12px; }
+.vs-wf-arrow { color: var(--gold, #e2ae35); }
