@@ -10,7 +10,7 @@ import {
   useLocation,
   useSearchParams,
 } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowUpRight,
   ArrowRight,
@@ -35,9 +35,16 @@ import {
 import "./App.css";
 import "./creative-portfolio.css";
 import "./site-v2.css";
+import "./website-case-study.css";
 import { industries, getIndustry } from "./industries";
 import MidlifeCaseStudy from "./MidlifeCaseStudy";
 import FlowPilotCaseStudy from "./FlowPilotCaseStudy";
+import CoachingMembershipCaseStudy from "./CoachingMembershipCaseStudy";
+import { ArticlePage, InsightsPage } from "./InsightsViews";
+import { VisionStudioPage, VisionStudioSuccess, VisionStudioPreview } from "./VisionStudio";
+import "./home-redesign.css"; // last: light design system overrides every page layer
+import { absUrl, applySeo, useJsonLd } from "./seo";
+import { getArticle, insights } from "./insights";
 import logo from "./assets/beakon-lockup-dark.svg";
 import portrait from "./assets/my image.png";
 import aboutPortrait from "./assets/2nd image.jpg";
@@ -69,6 +76,15 @@ const projects = [
     images: [phoneSystem],
     overview:
       "This project evidence shows phone-system and messaging compliance configuration within a business platform.",
+    study: {
+      positioning:
+        "Phone-system configuration and messaging compliance set up inside a business platform.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "Phone system & compliance" },
+      ],
+    },
     work: [
       "Reviewed phone-system and trust-centre settings.",
       "Worked with messaging and phone compliance information.",
@@ -86,6 +102,15 @@ const projects = [
     images: [aiAnalytics],
     overview:
       "This project showcases an AI agent analytics interface and the visibility it provides into agent activity.",
+    study: {
+      positioning:
+        "Visibility into what an AI agent is actually doing, drawn from its logs and conversations.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "AI agent analytics" },
+      ],
+    },
     work: [
       "Reviewed AI agent activity and logs.",
       "Worked with conversation and performance views.",
@@ -103,6 +128,15 @@ const projects = [
     images: [applicationFollowup],
     overview:
       "This workflow evidence illustrates automated follow-up steps connected to an application process.",
+    study: {
+      positioning:
+        "Automated follow-up steps attached to an application process, so nothing sits unanswered.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "Application follow-up" },
+      ],
+    },
     work: [
       "Structured application follow-up steps.",
       "Organised workflow actions and communication stages.",
@@ -120,6 +154,15 @@ const projects = [
     images: [tourReminder],
     overview:
       "This project showcases a reminder automation built around a scheduled tour process.",
+    study: {
+      positioning:
+        "A reminder sequence built around a scheduled tour, so the visit is not the last contact.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "Tour reminders" },
+      ],
+    },
     work: [
       "Organised the reminder sequence.",
       "Configured workflow steps around scheduled activity.",
@@ -137,6 +180,15 @@ const projects = [
     images: [nurtureCampaign],
     overview:
       "This project evidence shows a lead-nurturing workflow designed to support ongoing communication.",
+    study: {
+      positioning:
+        "A nurture sequence for staying in contact with leads who are not ready to buy yet.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "Lead nurturing" },
+      ],
+    },
     work: [
       "Organised nurture campaign stages.",
       "Structured follow-up actions.",
@@ -154,6 +206,15 @@ const projects = [
     images: [aiLeadRescue],
     overview:
       "This workflow example demonstrates how AI-supported follow-up can be incorporated into a lead-management process.",
+    study: {
+      positioning:
+        "Re-engaging leads that went quiet, with AI-supported follow-up built into the workflow.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "Lead re-engagement" },
+      ],
+    },
     work: [
       "Structured a lead re-engagement process.",
       "Organised workflow actions for follow-up.",
@@ -171,6 +232,15 @@ const projects = [
     images: [ecersAutomation],
     overview:
       "This project evidence shows workflow configuration associated with an ECERS checklist process.",
+    study: {
+      positioning:
+        "Workflow automation built around an ECERS checklist process.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "ECERS checklist" },
+      ],
+    },
     work: [
       "Organised checklist-related workflow steps.",
       "Structured automation actions.",
@@ -188,6 +258,15 @@ const projects = [
     images: [itersAutomation],
     overview:
       "This project evidence shows workflow configuration associated with an ITERS checklist process.",
+    study: {
+      positioning:
+        "Workflow automation built around an ITERS checklist process.",
+      facts: [
+        { label: "Discipline", value: "CRM & automation" },
+        { label: "Built in", value: "GoHighLevel" },
+        { label: "Focus", value: "ITERS checklist" },
+      ],
+    },
     work: [
       "Organised checklist-related workflow steps.",
       "Structured automation actions.",
@@ -209,6 +288,32 @@ const websiteProjects = [
     liveUrl: "https://bandittransfers.com/",
     overview:
       "A website redesign project for Bandit Transfers. The live website is available to explore.",
+    study: {
+      positioning: "Custom DTF apparel for brands, businesses and creators.",
+      facts: [
+        { label: "Sector", value: "Custom apparel & printing" },
+        { label: "Based", value: "Pennsauken, New Jersey" },
+        { label: "Scope", value: "Website redesign" },
+      ],
+      brief: [
+        "Bandit Transfers prints custom direct-to-film apparel for brands, businesses and creators. The transfers and finished garments are produced in-house in Pennsauken, New Jersey, alongside the vehicle-wrap business the owner has run since 1998.",
+        "The work was a redesign of the website: a clearer account of what the business prints, how an order moves from idea to delivered garment, and how a first-time visitor starts one.",
+      ],
+      siteDoes: [
+        {
+          title: "A catalogue, not a service list",
+          text: "Blank garments are shown as browsable products, so a visitor picks the thing they want printed rather than reading a description of printing.",
+        },
+        {
+          title: "A stated order path",
+          text: "Choose, customise, order, receive — the four steps appear on the landing page, so the process is understood before anyone contacts the business.",
+        },
+        {
+          title: "Production credibility up front",
+          text: "Where the garments are made, who makes them and how long the business has been trading sit on the front page rather than behind a navigation menu.",
+        },
+      ],
+    },
     work: [
       "Website redesign",
       "Visual presentation and page layout",
@@ -228,6 +333,33 @@ const websiteProjects = [
     liveUrl: "https://www.westcoastworkwear.co.uk/",
     overview:
       "A website redesign project for West Coast Workwear. The live website presents its workwear, uniform and branded clothing offering.",
+    study: {
+      positioning:
+        "Branded workwear and uniforms, embroidered and printed in-house since 1995.",
+      facts: [
+        { label: "Sector", value: "Workwear, uniforms & PPE" },
+        { label: "Based", value: "Southport, England" },
+        { label: "Scope", value: "Website redesign" },
+      ],
+      brief: [
+        "West Coast Workwear supplies personalised workwear, PPE, uniforms and promotional clothing across the UK and Europe. Embroidery and printing happen in-house at their Southport factory, and the business has been trading since 1995.",
+        "The redesign had to serve two very different buyers from one site: someone ordering a handful of branded items, and an organisation sourcing uniforms across a whole workforce.",
+      ],
+      siteDoes: [
+        {
+          title: "Catalogue by garment",
+          text: "Sixteen categories, from hoodies and polos through to hi-vis, safety boots and trousers, each leading straight to a shop page.",
+        },
+        {
+          title: "Entry points by sector",
+          text: "Workwear, healthcare, corporate, PPE, construction and hospitality are offered as starting points, so a buyer begins from their industry rather than from a product list.",
+        },
+        {
+          title: "A route for trade buyers",
+          text: "A staff uniform portal and a quote request sit alongside direct checkout, so a large order does not have to go through the consumer basket.",
+        },
+      ],
+    },
     work: [
       "Website redesign",
       "Visual presentation and page layout",
@@ -247,6 +379,33 @@ const websiteProjects = [
     liveUrl: "https://wishingaintdoingenough.com/",
     overview:
       "A website redesign project for Wishing Ain't Doing Enough. Explore the live website to see the brand's digital presence.",
+    study: {
+      positioning:
+        "William Wade's leadership coaching, consulting and speaking practice.",
+      facts: [
+        { label: "Sector", value: "Leadership coaching & consulting" },
+        { label: "Based", value: "Nashville, Tennessee" },
+        { label: "Scope", value: "Website redesign" },
+      ],
+      brief: [
+        "Wishing Ain't Doing Enough — W.A.D.E. — is William Wade's coaching practice and leadership movement. He coaches leaders, works with teams, and offers hands-on AI coaching.",
+        "The site had a harder job than most service sites: it had to carry a philosophy as well as an offer, and turn a memorable slogan into something a visitor can actually do next.",
+      ],
+      siteDoes: [
+        {
+          title: "Paths rather than pages",
+          text: "The homepage routes visitors into four destinations — a seven-day action path, a leadership assessment, a product line, and William's story — instead of one long scroll.",
+        },
+        {
+          title: "A framework that is explained",
+          text: "The W.A.D.E. standard is spelled out on the page rather than assumed, so the name carries meaning for someone arriving without context.",
+        },
+        {
+          title: "One next step per section",
+          text: "Each section resolves to a single action — work with William, open a path, or register interest — rather than a menu of equally weighted options.",
+        },
+      ],
+    },
     work: [
       "Website redesign",
       "Visual presentation and page layout",
@@ -295,6 +454,30 @@ const websiteProjects = [
     ],
   },
   {
+    slug: "coaching-membership-system",
+    title: "Coaching Membership System",
+    cover: "/portfolio/coaching-membership-system-preview.png",
+    category: "CRM & Automation",
+    description:
+      "An automated membership, checkout and client onboarding system for a 90-day coaching programme — agreement, payment, private groups and payment recovery in one journey.",
+    tools: ["Circle.so", "Stripe", "Rewardful", "WordPress", "Zapier/Make"],
+    caseStudy: true,
+    previewOverline: "CLIENT ENGAGEMENT",
+    previewLabel: "MEMBERSHIP SYSTEM",
+    previewDescription: "Checkout · Onboarding · Recovery",
+    overview:
+      "A paid membership system for a virtual 90-day coaching programme with more than 150 active clients: two checkout options, agreement acceptance before enrolment, automated onboarding, private cohort groups and a defined route for failed payments.",
+    work: [
+      "Two Circle checkout options on the client's Stripe account",
+      "Membership agreement acceptance before enrolment",
+      "Start Here onboarding space and recurring orientation",
+      "Private weekly cohort groups with automated assignment",
+      "Failed-payment retry, notification and grace-period workflow",
+      "End-of-programme completion, renewal and step-down pathways",
+      "Rewardful affiliate tracking from landing page to checkout",
+    ],
+  },
+  {
     slug: "fansidea",
     title: "Fansidea",
     cover: "/portfolio/fansidea-website.png",
@@ -307,6 +490,32 @@ const websiteProjects = [
     liveUrl: "https://www.fansidea.com/",
     overview:
       "A website redesign project for Fansidea, an online sportswear and custom jersey store.",
+    study: {
+      positioning: "Custom team jerseys, designed online and ordered without a minimum.",
+      facts: [
+        { label: "Sector", value: "Custom sportswear & team kit" },
+        { label: "Store type", value: "Online, direct to teams" },
+        { label: "Scope", value: "Website redesign" },
+      ],
+      brief: [
+        "Fansidea sells custom team jerseys and sportswear online. The range covers baseball, football, basketball and soccer kit alongside jackets, sold direct to teams and individuals rather than through a wholesale rep.",
+        "The redesign had to make a made-to-order product feel as easy to buy as a stocked one: pick a design, customise it, and check out without a sales conversation or a minimum order.",
+      ],
+      siteDoes: [
+        {
+          title: "Design as the entry point",
+          text: "Templates and colourways are browsable product, so a visitor starts by choosing a look rather than reading a specification.",
+        },
+        {
+          title: "No minimum order stated early",
+          text: "The absence of a minimum is treated as a headline benefit rather than a footnote, because it is the objection a small team arrives with.",
+        },
+        {
+          title: "Sport-by-sport navigation",
+          text: "Baseball, football, basketball and soccer each carry their own product path, so a team lands on kit that matches their sport instead of a general catalogue.",
+        },
+      ],
+    },
     work: [
       "Website redesign",
       "Visual presentation and page layout",
@@ -406,19 +615,52 @@ const fadeUp = {
   visible: { opacity: 1, y: 0 },
 };
 
-function Reveal({ children, className = "" }) {
+function Reveal({ children, className = "", delay = 0 }) {
+  const reduceMotion = useReducedMotion();
   return (
     <motion.div
       className={className}
       variants={fadeUp}
-      initial="hidden"
+      initial={reduceMotion ? false : "hidden"}
       whileInView="visible"
       viewport={{ once: true, amount: 0.15 }}
-      transition={{ duration: 0.65, ease: "easeOut" }}
+      transition={{ duration: 0.55, delay, ease: [0.22, 0.61, 0.36, 1] }}
     >
       {children}
     </motion.div>
   );
+}
+
+// Counts up to a site-visible proof number when it scrolls into view.
+// Renders the final value first (prerender / no-JS), respects reduced motion.
+function Counter({ value }) {
+  const ref = useRef(null);
+  const [display, setDisplay] = useState(value);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let frame;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        const start = performance.now();
+        const tick = (now) => {
+          const progress = Math.min((now - start) / 1100, 1);
+          setDisplay(Math.round(value * (1 - Math.pow(1 - progress, 3))));
+          if (progress < 1) frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      },
+      { threshold: 0.4 }
+    );
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [value]);
+  return <span ref={ref}>{display}</span>;
 }
 
 function ScrollToTop() {
@@ -433,75 +675,219 @@ function ScrollToTop() {
 
 const siteMeta = {
   "/": {
-    title: "The Beakon — Growth systems, built for your industry",
+    title: "James Akingbade: Websites, CRM Automation and Follow-Up Systems",
     description:
-      "Enquiry, follow-up and client systems for education, logistics, retail and professional-service businesses. Built with strategy, automation and design.",
+      "James Akingbade is an independent digital specialist who builds websites and follow-up systems that turn enquiries into booked clients.",
   },
   "/industries": {
-    title: "Industry Lenses — The Beakon",
+    title: "Industries: James Akingbade",
     description:
       "See the systems and the work built for each industry: early education, logistics and transport, retail and e-commerce, coaching and consulting.",
   },
   "/work": {
-    title: "Selected Work — The Beakon",
+    title: "Selected Work: James Akingbade",
     description:
       "CRM automation, websites, interactive learning and presentation work — selected projects with the detail behind each build.",
   },
   "/about": {
-    title: "About James Akingbade — The Beakon",
+    title: "About James Akingbade",
     description:
       "The thinking behind The Beakon: clarity, purpose and usability applied to technology, systems and digital experiences.",
   },
   "/services": {
-    title: "Services — The Beakon",
+    title: "Services: James Akingbade",
     description:
       "Website design, CRM and automation, interactive learning and presentation design for businesses that need systems to work.",
   },
   "/reviews": {
-    title: "Client Reviews — The Beakon",
+    title: "Client Reviews: James Akingbade",
     description: "Feedback from clients on automation, presentation, learning and website projects.",
   },
   "/contact": {
-    title: "Start a Conversation — The Beakon",
+    title: "Contact James Akingbade",
     description:
       "Tell me about the process that needs improving or the idea you want to build. Remote projects, based in Nigeria.",
   },
+  "/insights": {
+    title: "Insights: James Akingbade",
+    description:
+      "Practical writing on enquiries, follow-up, CRM automation and the systems behind a working website.",
+  },
+  "/vision-studio": {
+    title: "Vision Studio: James Akingbade",
+    description:
+      "Describe your business and receive an initial visual concept. Your business idea, visualised before it's built.",
+  },
 };
+
+// Single source of truth for per-route head metadata. Shared by the client
+// (DocumentMeta) and the build-time prerenderer (src/entry-server.jsx), so
+// crawlers that never run JS get the same titles and descriptions users see.
+export function resolveSiteMeta(pathname) {
+  const industry = pathname.startsWith("/industries/")
+    ? getIndustry(pathname.split("/")[2])
+    : null;
+
+  const project = pathname.startsWith("/work/")
+    ? allProjects.find((item) => item.slug === pathname.split("/")[2])
+    : null;
+
+  const article = pathname.startsWith("/insights/")
+    ? getArticle(pathname.split("/")[2])
+    : null;
+
+  const meta = industry
+    ? { title: `${industry.name}: James Akingbade`, description: industry.promise }
+    : project
+      ? { title: `${project.title}: James Akingbade`, description: project.description }
+      : article
+        ? { title: `${article.title} — The Beakon`, description: article.excerpt }
+        : siteMeta[pathname] || siteMeta["/"];
+
+  return {
+    title: meta.title,
+    description: meta.description,
+    path: pathname,
+    type: article ? "article" : "website",
+    published: article ? article.published : undefined,
+    image: article?.cover?.src,
+    article,
+    industry,
+  };
+}
+
+// Every route that should be crawled, used to generate the sitemap and to
+// drive the prerender pass.
+export function getStaticPaths() {
+  return [
+    "/",
+    "/industries",
+    "/work",
+    "/services",
+    "/about",
+    "/reviews",
+    "/insights",
+    "/vision-studio",
+    "/contact",
+    ...industries.map((item) => `/industries/${item.slug}`),
+    ...allProjects.map((item) => `/work/${item.slug}`),
+    ...insights.map((item) => `/insights/${item.slug}`),
+  ];
+}
+
+function organizationSchema() {
+  const url = absUrl("/");
+  return {
+    "@type": "Organization",
+    "@id": url ? `${url}/#organization` : undefined,
+    name: "The Beakon",
+    description:
+      "Enquiry, follow-up and client systems for service businesses, built on strategy, CRM automation and considered web design.",
+    url,
+    logo: absUrl("/beakon-symbol-gold.png"),
+    email,
+    founder: { "@type": "Person", name: "James Akingbade" },
+    sameAs: [linkedin],
+  };
+}
+
+function personSchema() {
+  const url = absUrl("/about");
+  return {
+    "@type": "Person",
+    "@id": url ? `${url}#person` : undefined,
+    name: "James Akingbade",
+    jobTitle: "Independent Digital Specialist",
+    description:
+      "Independent digital specialist building websites, CRM automation and follow-up systems, plus interactive learning and presentations.",
+    url,
+    email,
+    sameAs: [linkedin],
+    worksFor: { "@type": "Organization", name: "The Beakon" },
+  };
+}
+
+// FAQ markup taken from the industry pages' own question-and-answer data, so
+// the schema can never drift from what the page actually says.
+function faqSchema(industry) {
+  if (!industry?.faq?.length) return null;
+  return {
+    "@type": "FAQPage",
+    mainEntity: industry.faq.map((entry) => ({
+      "@type": "Question",
+      name: entry.q,
+      acceptedAnswer: { "@type": "Answer", text: entry.a },
+    })),
+  };
+}
+
+function articleSchema(article) {
+  if (!article) return null;
+  const url = absUrl(`/insights/${article.slug}`);
+  return {
+    "@type": "BlogPosting",
+    headline: article.title,
+    description: article.excerpt,
+    datePublished: article.published,
+    dateModified: article.updated || article.published,
+    author: { "@type": "Person", name: "James Akingbade" },
+    publisher: { "@type": "Organization", name: "The Beakon" },
+    mainEntityOfPage: url,
+    url,
+    image: article.cover?.src ? absUrl(article.cover.src) : undefined,
+    articleSection: article.category,
+    inLanguage: "en",
+  };
+}
+
+// JSON-LD for a route. Rendered both at build time and on navigation so the
+// markup is identical either way.
+export function getStructuredData(pathname) {
+  const { article, industry } = resolveSiteMeta(pathname);
+  const siteUrl = absUrl("/");
+
+  const blocks = [
+    organizationSchema(),
+    personSchema(),
+    {
+      "@type": "WebSite",
+      "@id": siteUrl ? `${siteUrl}/#website` : undefined,
+      name: "The Beakon",
+      url: siteUrl,
+      description: siteMeta["/"].description,
+      publisher: { "@type": "Organization", name: "The Beakon" },
+    },
+    faqSchema(industry),
+    articleSchema(article),
+    pathname === "/insights"
+      ? {
+          "@type": "Blog",
+          name: "The Beakon Insights",
+          description: siteMeta["/insights"].description,
+          url: absUrl("/insights"),
+          blogPost: insights.map((entry) => ({
+            "@type": "BlogPosting",
+            headline: entry.title,
+            description: entry.excerpt,
+            datePublished: entry.published,
+            url: absUrl(`/insights/${entry.slug}`),
+          })),
+        }
+      : null,
+  ].filter(Boolean);
+
+  return { "@context": "https://schema.org", "@graph": blocks };
+}
 
 function DocumentMeta() {
   const { pathname } = useLocation();
 
   useEffect(() => {
-    const industry = pathname.startsWith("/industries/")
-      ? getIndustry(pathname.split("/")[2])
-      : null;
-
-    const project = pathname.startsWith("/work/")
-      ? allProjects.find((item) => item.slug === pathname.split("/")[2])
-      : null;
-
-    const meta = industry
-      ? {
-          title: `${industry.name} — The Beakon`,
-          description: industry.promise,
-        }
-      : project
-        ? {
-            title: `${project.title} — The Beakon`,
-            description: project.description,
-          }
-        : siteMeta[pathname] || siteMeta["/"];
-
-    document.title = meta.title;
-
-    let tag = document.querySelector('meta[name="description"]');
-    if (!tag) {
-      tag = document.createElement("meta");
-      tag.setAttribute("name", "description");
-      document.head.appendChild(tag);
-    }
-    tag.setAttribute("content", meta.description);
+    const { title, description, type, published, image } = resolveSiteMeta(pathname);
+    applySeo({ title, description, path: pathname, type, published, image });
   }, [pathname]);
+
+  useJsonLd("site", getStructuredData(pathname));
 
   return null;
 }
@@ -538,90 +924,63 @@ function ScrollProgress() {
   return <div ref={barRef} className="v2-scroll-progress" aria-hidden="true" />;
 }
 
-function IndustryLens({ active, onChange }) {
-  return (
-    <div className="v2-lens">
-      <span className="v2-lens-label">Choose your industry lens</span>
-      <div className="v2-lens-track" role="group" aria-label="Choose your industry">
-        {industries.map((industry) => {
-          const Icon = industryIcons[industry.icon];
-          return (
-            <button
-              key={industry.slug}
-              type="button"
-              className={`v2-lens-tab ${active === industry.slug ? "is-active" : ""}`}
-              aria-pressed={active === industry.slug}
-              onClick={() => onChange(industry.slug)}
-            >
-              <Icon size={13} strokeWidth={1.8} />
-              {industry.short}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 function Capabilities() {
+  // Homepage teaser only (James, 2026-12-15): two lead services, static.
+  // The full list lives on /services; do not reveal everything here.
+  const lead = [
+    {
+      icon: services[1].icon,
+      title: "CRM & Automation",
+      line: "GoHighLevel pipelines, instant replies, reminders and follow-up so no enquiry goes cold.",
+    },
+    {
+      icon: services[0].icon,
+      title: "Websites",
+      line: "Clean, conversion-focused websites and redesigns that explain the offer and capture enquiries.",
+    },
+  ];
   return (
-    <section className="v2-caps" id="chapter-capabilities" aria-label="Core service areas">
+    <section className="v2-caps home-services" id="chapter-capabilities" aria-labelledby="home-services-title">
       <div className="section-wrap">
         <div className="v2-caps-head">
-          <span className="v2-eyebrow">What I do</span>
-          <p>
-            Most projects use two or three of these. You only pay for the parts
-            you need.
-          </p>
+          <div><span className="v2-eyebrow">What I do most</span><h2 className="v2-display" id="home-services-title">The website brings them in. <em>The system follows up.</em></h2><p className="home-section-intro" style={{marginTop:16}}>Most projects start with one of these two. I explain each part in plain language before we start, and you only pay for what you need.</p></div>
         </div>
 
-        <div className="v2-caps-grid">
-          {services.map((service) => {
+        <div className="service-teaser">
+          {lead.map((service, index) => {
             const Icon = service.icon;
             return (
-              <article className="v2-caps-card" key={service.number}>
-                <div className="v2-caps-top">
-                  <span>{service.number}</span>
-                  <Icon size={18} strokeWidth={1.5} />
+              <Reveal key={service.title} delay={index * 0.07}>
+              <article className="service-teaser-card">
+                <span className="service-teaser-num">{String(index + 1).padStart(2, "0")}</span>
+                <span className="service-teaser-icon"><Icon size={20} strokeWidth={1.6} /></span>
+                <div>
+                  <h3>{service.title}</h3>
+                  <p>{service.line}</p>
                 </div>
-                <h3>{service.title}</h3>
-                <ul>
-                  {service.items.slice(0, 3).map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
               </article>
+              </Reveal>
             );
           })}
         </div>
+
+        <p className="service-teaser-more">Also available: interactive learning and presentation design.</p>
+        <p className="service-teaser-cta">
+          <Link className="button button-navy" to="/services">
+            See all services <ArrowRight size={16} />
+          </Link>
+        </p>
       </div>
     </section>
   );
 }
 
 const proofStats = [
-  { value: "04", label: "websites rebuilt" },
-  { value: "08", label: "automation systems built" },
-  { value: "11", label: "learning & presentation builds" },
+  { value: "26", label: "projects listed on this site" },
+  { value: "04", label: "live websites linked" },
   { value: "08", label: "published client reviews" },
+  { value: "01", label: "specialist you hire directly" },
 ];
-
-function ProofBand() {
-  const stats = proofStats;
-
-  return (
-    <section className="v2-proof" aria-label="At a glance">
-      <div className="section-wrap v2-proof-inner">
-        {stats.map((stat) => (
-          <div className="v2-proof-item" key={stat.label}>
-            <strong>{stat.value}</strong>
-            <span>{stat.label}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
-}
 
 function PainSection({ industry }) {
   return (
@@ -717,218 +1076,172 @@ function SystemsSection({ industry }) {
   );
 }
 
-function IndustryWork({ industry, limit = 3, id = "chapter-work" }) {
-  const work = industry.featured
+const homepageProjects = [
+  "bandit-transfers",
+  "tour-reminder",
+  "west-coast-workwear",
+  "phone-system-and-compliance",
+  "coaching-membership-system",
+  "fansidea",
+  "customer-management-simulation",
+  "corporate-history-strategic-resource",
+];
+
+// Honest project type, read only from what the record itself states.
+function projectType(project) {
+  if (project.previewOverline) return project.previewOverline.toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  if (project.liveUrl) return "Live website";
+  if (project.kind === "video") return "Interactive media piece";
+  if (project.kind === "pdf") return "Presentation deck";
+  return "Workflow example";
+}
+
+// One-line proof/deliverable for the homepage featured three, taken only
+// from facts already stated in each project record.
+const featuredProof = {
+  "bandit-transfers": "Live redesign: browsable garment catalogue and a stated four-step order path.",
+  "tour-reminder": "GoHighLevel reminder sequence built around scheduled tours, so visits get timely follow-up.",
+  "west-coast-workwear": "Live redesign serving small orders and whole-workforce uniform buyers from one site.",
+};
+
+function ProofLinks({ className = "" }) {
+  return (
+    <div className={`proof-links ${className}`}>
+      <a href={linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={14} /></a>
+      <a href={bookingUrl} target="_blank" rel="noreferrer">Book a 30-minute call <ArrowUpRight size={14} /></a>
+      <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noreferrer">WhatsApp <ArrowUpRight size={14} /></a>
+    </div>
+  );
+}
+
+function WorkCover({ project }) {
+  const [failed, setFailed] = useState(false);
+  if (!project.cover || failed) {
+    return (
+      <div className="website-project-preview">
+        <span className="website-preview-overline">{project.category}</span>
+        <strong>{project.previewLabel || project.title}</strong>
+        <span>{project.previewDescription || project.description}</span>
+      </div>
+    );
+  }
+  return <img src={project.cover} alt={`${project.title} preview`} loading="lazy" onError={() => setFailed(true)} />;
+}
+
+function WorkFeatureRow({ project, index }) {
+  return (
+    <Reveal delay={0.05}>
+      <Link to={`/work/${project.slug}`} className={`work-feature${index % 2 ? " is-flipped" : ""}`}>
+        <div className={`work-feature-media${project.tools?.includes("GoHighLevel") ? " is-ui" : ""}`}>
+          <WorkCover project={project} />
+        </div>
+        <div className="work-feature-body">
+          <span className="work-feature-cat">{project.category}</span>
+          <h3>{project.title}</h3>
+          <p>{project.description}</p>
+          {featuredProof[project.slug] && (
+            <p className="work-feature-proof"><CheckCircle2 size={16} /> {featuredProof[project.slug]}</p>
+          )}
+          {project.tools?.length > 0 && (
+            <span className="work-feature-tools">{project.tools.join(" · ")}</span>
+          )}
+          <span className="v2-link work-feature-link">View case study <ArrowRight size={15} /></span>
+        </div>
+      </Link>
+    </Reveal>
+  );
+}
+
+
+function SelectedWork({ industry, limit = 8 }) {
+  const work = (industry?.featured ?? homepageProjects)
     .map((slug) => allProjects.find((project) => project.slug === slug))
     .filter(Boolean)
     .slice(0, limit);
 
-  return (
-    <section className="v2-section" id={id}>
-      <div className="section-wrap">
-        <div className="v2-section-head">
-          <div>
-            <span className="v2-eyebrow">The work</span>
-            <h2 className="v2-display">
-              Not concepts.
-              <br />
-              <em>Actual builds.</em>
-            </h2>
-          </div>
-          <div className="v2-head-side">
-            <p>
-              The work closest to {industry.name.toLowerCase()}. Each one opens
-              to the full project.
-            </p>
-            <Link className="v2-link" to={`/industries/${industry.slug}`}>
-              See all {industry.short.toLowerCase()} work <ArrowUpRight size={14} />
-            </Link>
-          </div>
-        </div>
-
-        <div className="v2-work-grid">
-          {work.map((project, index) => (
-            <Link
-              key={project.slug}
-              to={`/work/${project.slug}`}
-              className={`v2-work-card ${index === 0 ? "is-wide" : ""}`}
-            >
-              <div
-                className={`v2-work-media ${
-                  project.tools?.includes("GoHighLevel") ? "is-ui" : ""
-                }`}
-              >
-                <span className="v2-work-tag">{project.category}</span>
-                {project.cover ? (
-                  <img
-                    src={project.cover}
-                    alt={`${project.title} preview`}
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="website-project-preview">
-                    <span className="website-preview-overline">
-                      {project.previewOverline || "THE BEAKON / WEBSITE REDESIGN"}
-                    </span>
-                    <strong>{project.previewLabel || project.title}</strong>
-                    <span>{project.previewDescription || "Website redesign"}</span>
-                  </div>
-                )}
-              </div>
-              <div className="v2-work-body">
-                <h3>{project.title}</h3>
-                <p>{project.description}</p>
-                <div className="v2-work-foot">
-                  <span className="v2-link">View project</span>
-                  <span className="v2-work-arrow">
-                    <ArrowUpRight size={16} />
-                  </span>
-                </div>
-              </div>
-            </Link>
-          ))}
-        </div>
+  const head = (
+    <div className="v2-section-head">
+      <div>
+        <span className="v2-eyebrow">Portfolio</span>
+        <h2 className="v2-display">Selected <em>work.</em></h2>
       </div>
-    </section>
-  );
-}
-
-const caseStudies = [
-  {
-    slug: "midlife-wellness-alliance",
-    mark: "MW",
-    tag: "Self-initiated demo",
-    name: "Midlife Wellness Alliance",
-    line: "A verified provider directory and webinar system, built so two staff can run it without a developer.",
-    stats: [
-      ["10", "templates"],
-      ["25", "CMS fields"],
-      ["18", "QA cases · 0 fails"],
-      ["6", "views built"],
-    ],
-    preview: (
-      <>
-        <span className="v2-case-eb">PERIMENOPAUSE · MENOPAUSE</span>
-        <h4>Answers, and the right provider.</h4>
+      <div className="v2-head-side">
         <p>
-          Verified clinicians, free webinars and plain-language resources — no
-          jargon, no sales pitch.
+          {industry
+            ? `Projects for ${industry.name.toLowerCase()}.`
+            : "Live websites, CRM and follow-up workflows, interactive learning and presentation work. Open any project to see what was built."}
         </p>
-        <div className="v2-case-pills">
-          <span className="is-solid">Find a Provider</span>
-          <span>See events</span>
-        </div>
-        <div className="v2-case-rows">
-          <div><span>Verified listings</span><b>14</b></div>
-          <div><span>Specialties</span><b>9</b></div>
-          <div><span>This month&rsquo;s webinar</span><b>Free</b></div>
-        </div>
-      </>
-    ),
-  },
-  {
-    slug: "flowpilot-ai",
-    mark: "FP",
-    tag: "Self-initiated demo",
-    name: "FlowPilot AI",
-    line: "An AI CRM workspace where six lead sources land in one record and a voice agent books the job.",
-    stats: [
-      ["10", "views"],
-      ["6", "workflows"],
-      ["2,847", "contacts"],
-      ["1,842", "runs a day"],
-    ],
-    preview: (
-      <>
-        <span className="v2-case-eb">WORKSPACE · GROWTH PLAN</span>
-        <h4>Every lead answered, none dropped.</h4>
-        <div className="v2-case-kpis">
-          <div><span>Leads</span><b>412</b></div>
-          <div><span>Capture</span><b>68.4%</b></div>
-          <div><span>Reply</span><b>38s</b></div>
-        </div>
-        <div className="v2-case-wave">
-          {[38, 52, 44, 66, 58, 78, 92].map((height, index) => (
-            <span key={index} style={{ height: `${height}%` }} />
-          ))}
-        </div>
-        <div className="v2-case-rows">
-          <div><span>Ava · calls today</span><b>34</b></div>
-          <div><span>Booked on the call</span><b>9</b></div>
-        </div>
-      </>
-    ),
-  },
-];
+        {!industry && (
+          <Link className="v2-link" to="/work">
+            See all work <ArrowUpRight size={14} />
+          </Link>
+        )}
+      </div>
+    </div>
+  );
 
-function FeaturedCaseStudy() {
-  return (
-    <section className="v2-section v2-caseband" id="chapter-case-study">
-      <div className="section-wrap">
-        <div className="v2-casehead">
-          <span className="v2-casebadge">
-            <span className="v2-casedot" />
-            Case studies
-          </span>
-          <h2 className="v2-casetitle">
-            The full <em>build</em>
-          </h2>
-          <p>
-            Each project runs end to end rather than as a slice of one service,
-            so you can see how the pieces fit together before we start.
-          </p>
-        </div>
-
-        <div className="v2-ccards">
-          {caseStudies.map((study) => (
-            <Link
-              to={`/work/${study.slug}`}
-              className={`v2-ccard ${study.slug === "flowpilot-ai" ? "is-dash" : ""}`}
-              key={study.slug}
-            >
-              <div className="v2-ccard-media">
-                <div className="v2-case-frame">
-                  <div className="v2-case-bar">
-                    <i /><i /><i />
-                    <span>
-                      {study.slug === "flowpilot-ai"
-                        ? "app.flowpilot.ai/overview"
-                        : "midlifewellness.example.org"}
-                    </span>
+  if (industry) {
+    return (
+      <section className="v2-section" id="chapter-work">
+        <div className="section-wrap">
+          {head}
+          <div className="v2-work-grid">
+            {work.map((project, index) => (
+              <Reveal key={project.slug} delay={(index % 4) * 0.07} className="home-reveal-fill">
+              <Link
+                to={`/work/${project.slug}`}
+                className={index === 0 ? "v2-work-card is-wide" : "v2-work-card"}
+              >
+                <div className={`v2-work-media ${project.tools?.includes("GoHighLevel") ? "is-ui" : ""}`}>
+                  <span className="v2-work-tag">{project.category}</span>
+                  <WorkCover project={project} />
+                </div>
+                <div className="v2-work-body">
+                  <h3>{project.title}</h3>
+                  <p>{project.description}</p>
+                  <div className="v2-work-foot">
+                    <span className="v2-link">View project</span>
+                    <span className="v2-work-arrow"><ArrowUpRight size={16} /></span>
                   </div>
-                  <div className="v2-case-screen">{study.preview}</div>
                 </div>
-              </div>
+              </Link>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    );
+  }
 
-              <div className="v2-ccard-body">
-                <div className="v2-ccard-top">
-                  <span className="v2-cmark">{study.mark}</span>
-                  <span className="v2-ccard-tag">{study.tag}</span>
-                </div>
-
-                <strong className="v2-ccard-name">{study.name}</strong>
-                <span className="v2-ccard-line">{study.line}</span>
-
-                <div className="v2-ccard-stats">
-                  {study.stats.map(([value, label]) => (
-                    <div key={label}>
-                      <b>{value}</b>
-                      <span>{label}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <span className="v2-ccard-btn">
-                  View case study <ArrowRight size={15} />
-                </span>
-              </div>
-            </Link>
+  // Homepage teaser only (James, v9): three static feature projects,
+  // no moving rail. The rest lives on /work.
+  const featured = work.slice(0, 3);
+  return (
+    <section className="v2-section home-work" id="chapter-work">
+      <div className="section-wrap">
+        {head}
+        <div className="work-features">
+          {featured.map((project, index) => (
+            <WorkFeatureRow key={project.slug} project={project} index={index} />
           ))}
+        </div>
+        <div className="home-work-cta">
+          <Link className="button button-navy" to="/work">
+            See all work <ArrowRight size={16} />
+          </Link>
         </div>
       </div>
     </section>
   );
 }
+
+// Each long-form case study is its own page component; the slug decides which
+// one a /work route renders.
+const caseStudyComponents = {
+  "midlife-wellness-alliance": MidlifeCaseStudy,
+  "flowpilot-ai": FlowPilotCaseStudy,
+  "coaching-membership-system": CoachingMembershipCaseStudy,
+};
 
 function ProcessSection() {
   const steps = [
@@ -955,7 +1268,7 @@ function ProcessSection() {
   ];
 
   return (
-    <section className="v2-section" id="chapter-process">
+    <section className="v2-section home-process" id="chapter-process">
       <div className="section-wrap v2-process">
         <div className="v2-process-sticky">
           <span className="v2-eyebrow">The method</span>
@@ -971,11 +1284,12 @@ function ProcessSection() {
         </div>
 
         <div className="v2-process-list">
+          <motion.span className="process-progress" aria-hidden="true" initial={{ scaleY: 0 }} whileInView={{ scaleY: 1 }} viewport={{ once: true, amount: 0.3 }} transition={{ duration: 1.4, ease: [0.22, 0.61, 0.36, 1] }} />
           {steps.map((step, index) => (
-            <Reveal className="v2-process-step" key={step.title}>
-              <span className="v2-process-num">
+            <Reveal className="v2-process-step" key={step.title} delay={index * 0.08}>
+              <motion.span className="v2-process-num" initial={{ scale: 0.6, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} viewport={{ once: true, amount: 0.6 }} transition={{ duration: 0.45, delay: index * 0.12, type: "spring", stiffness: 260, damping: 18 }}>
                 {String(index + 1).padStart(2, "0")}
-              </span>
+              </motion.span>
               <div>
                 <h3>{step.title}</h3>
                 <p>{step.body}</p>
@@ -1055,7 +1369,7 @@ function MobileActionBar() {
 
 function SiteActionBar() {
   const { pathname } = useLocation();
-  if (pathname === "/contact") return null;
+  if (pathname === "/" || pathname === "/contact") return null;
 
   return (
     <>
@@ -1101,127 +1415,15 @@ function FaqSection({ industry }) {
 }
 
 
-function CursorGlow() {
-  const dotRef = useRef(null);
-  const glowRef = useRef(null);
-
-  useEffect(() => {
-    if (window.matchMedia("(pointer: coarse)").matches) return;
-
-    let mouseX = -100;
-    let mouseY = -100;
-    let glowX = -100;
-    let glowY = -100;
-    let frameId;
-
-    const dot = dotRef.current;
-    const glow = glowRef.current;
-
-    const showCursor = () => {
-      if (dot) dot.style.opacity = "1";
-      if (glow) glow.style.opacity = "1";
-    };
-
-    const hideCursor = () => {
-      if (dot) dot.style.opacity = "0";
-      if (glow) glow.style.opacity = "0";
-    };
-
-    const handleMouseMove = (event) => {
-      mouseX = event.clientX;
-      mouseY = event.clientY;
-      showCursor();
-
-      if (dot) {
-        dot.style.transform =
-          `translate3d(${mouseX}px, ${mouseY}px, 0) translate(-50%, -50%)`;
-      }
-    };
-
-    const animateGlow = () => {
-      glowX += (mouseX - glowX) * 0.14;
-      glowY += (mouseY - glowY) * 0.14;
-
-      if (glow) {
-        glow.style.transform =
-          `translate3d(${glowX}px, ${glowY}px, 0) translate(-50%, -50%)`;
-      }
-
-      frameId = window.requestAnimationFrame(animateGlow);
-    };
-
-    window.addEventListener("mousemove", handleMouseMove);
-    document.addEventListener("mouseleave", hideCursor);
-    document.addEventListener("mouseenter", showCursor);
-    frameId = window.requestAnimationFrame(animateGlow);
-
-    return () => {
-      window.removeEventListener("mousemove", handleMouseMove);
-      document.removeEventListener("mouseleave", hideCursor);
-      document.removeEventListener("mouseenter", showCursor);
-      window.cancelAnimationFrame(frameId);
-    };
-  }, []);
-
-  return (
-    <>
-      <style>{`
-        .beakon-cursor-dot,
-        .beakon-cursor-glow {
-          position: fixed;
-          top: 0;
-          left: 0;
-          z-index: 99999;
-          pointer-events: none;
-          border-radius: 50%;
-          opacity: 0;
-          will-change: transform, opacity;
-          transition: opacity 180ms ease;
-        }
-
-        .beakon-cursor-dot {
-          width: 7px;
-          height: 7px;
-          background: #e2ae35;
-          box-shadow: 0 0 9px rgba(226,174,53,.95),
-                      0 0 19px rgba(226,174,53,.65);
-        }
-
-        .beakon-cursor-glow {
-          width: 46px;
-          height: 46px;
-          background: radial-gradient(
-            circle,
-            rgba(226,174,53,.22) 0%,
-            rgba(226,174,53,.10) 38%,
-            rgba(226,174,53,.035) 60%,
-            transparent 76%
-          );
-          filter: blur(3px);
-        }
-
-        @media (pointer: coarse), (prefers-reduced-motion: reduce) {
-          .beakon-cursor-dot,
-          .beakon-cursor-glow {
-            display: none !important;
-          }
-        }
-      `}</style>
-
-      <div ref={glowRef} className="beakon-cursor-glow" aria-hidden="true" />
-      <div ref={dotRef} className="beakon-cursor-dot" aria-hidden="true" />
-    </>
-  );
-}
-
-
 function Navbar() {
   const [open, setOpen] = useState(false);
   const [workOpen, setWorkOpen] = useState(false);
+  const [studioOpen, setStudioOpen] = useState(false);
 
   const closeMenu = () => {
     setOpen(false);
     setWorkOpen(false);
+    setStudioOpen(false);
   };
 
   const workCategories = [
@@ -1264,7 +1466,7 @@ function Navbar() {
 
         .site-header .work-nav-trigger:hover,
         .site-header .work-nav-trigger[aria-expanded="true"] {
-          color: #e2ae35;
+          color: #10203c;
         }
 
         .site-header .work-nav-menu {
@@ -1274,9 +1476,9 @@ function Navbar() {
           z-index: 10000;
           width: 330px;
           padding: 9px;
-          background: #101b2d;
-          border: 1px solid rgba(213,166,65,.35);
-          box-shadow: 0 18px 45px rgba(0,0,0,.38);
+          background: #ffffff;
+          border: 1px solid #e3e8f0;
+          box-shadow: 0 18px 45px rgba(16,32,60,.14); border-radius: 14px;
           opacity: 0;
           visibility: hidden;
           pointer-events: none;
@@ -1310,11 +1512,11 @@ function Navbar() {
           width: 100%;
           min-height: 44px;
           padding: 12px 13px;
-          color: #f5f1e8;
+          color: #22314e;
           font-size: 12px;
           line-height: 1.45;
           text-decoration: none;
-          border-bottom: 1px solid rgba(255,255,255,.09);
+          border-bottom: 1px solid #eef1f6;
           transition: color .2s ease, background .2s ease, padding .2s ease;
         }
 
@@ -1324,13 +1526,13 @@ function Navbar() {
 
         .site-header .work-nav-menu a:hover,
         .site-header .work-nav-menu a:focus-visible {
-          color: #e5b84d;
-          background: rgba(255,255,255,.055);
+          color: #10203c;
+          background: #faf6ec;
           padding-left: 17px;
         }
 
         .site-header .work-nav-menu .work-menu-all {
-          color: #e5b84d;
+          color: #b9821e;
           letter-spacing: .08em;
           font-size: 10px;
           font-weight: 700;
@@ -1395,7 +1597,7 @@ function Navbar() {
 
       <nav className="navbar section-wrap">
         <Link className="brand" to="/" onClick={closeMenu}>
-          <img src={logo} alt="The Beakon" />
+          <img src={logo} alt="The Beakon, James Akingbade" />
         </Link>
 
         <button
@@ -1453,7 +1655,40 @@ function Navbar() {
 
           <NavLink to="/industries" onClick={closeMenu}>Industries</NavLink>
           <NavLink to="/about" onClick={closeMenu}>About</NavLink>
-          <NavLink to="/services" onClick={closeMenu}>Services</NavLink>
+          <div
+            className={`work-nav-dropdown ${studioOpen ? "menu-open" : ""}`}
+            onMouseEnter={() => {
+              if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+                setStudioOpen(true);
+              }
+            }}
+            onMouseLeave={() => {
+              if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+                setStudioOpen(false);
+              }
+            }}
+          >
+            <button
+              type="button"
+              className="work-nav-trigger"
+              aria-expanded={studioOpen}
+              aria-haspopup="true"
+              onClick={() => setStudioOpen((current) => !current)}
+            >
+              Studio
+            </button>
+
+            <div className="work-nav-menu">
+              <Link className="work-menu-all" to="/services" onClick={closeMenu}>
+                Services <ArrowUpRight size={14} />
+              </Link>
+              <Link to="/vision-studio" onClick={closeMenu}>
+                Vision Studio <ArrowUpRight size={14} />
+              </Link>
+            </div>
+          </div>
+
+          <NavLink to="/insights" onClick={closeMenu}>Insights</NavLink>
           <NavLink to="/reviews" onClick={closeMenu}>Reviews</NavLink>
           <NavLink to="/contact" onClick={closeMenu}>Contact</NavLink>
         </div>
@@ -1472,7 +1707,7 @@ function Footer() {
       <div className="section-wrap footer-inner">
         <Link className="footer-brand" to="/">
           <img src={logo} alt="The Beakon" />
-          <span>Technology. Creativity. Direction.</span>
+          <span>James Akingbade, independent digital specialist. Based in Nigeria, working globally.</span>
         </Link>
 
         <div className="footer-links">
@@ -1480,12 +1715,14 @@ function Footer() {
           <Link to="/industries">Industries</Link>
           <Link to="/about">About</Link>
           <Link to="/services">Services</Link>
+          <Link to="/insights">Insights</Link>
           <Link to="/reviews">Reviews</Link>
           <Link to="/contact">Contact</Link>
         </div>
 
+        <ProofLinks className="footer-proof" />
         <div className="footer-bottom">
-          <span>© {new Date().getFullYear()} The Beakon. All rights reserved.</span>
+          <span>© {new Date().getFullYear()} James Akingbade (The Beakon). All rights reserved.</span>
           <a href="#top">Back to top ↑</a>
         </div>
       </div>
@@ -1653,109 +1890,205 @@ function ProjectCard({ project, index = 0 }) {
 }
 
 
-function Home() {
-  const [activeIndustry, setActiveIndustry] = useState(industries[0].slug);
-  const industry = getIndustry(activeIndustry) || industries[0];
-  const LensIcon = industryIcons[industry.icon];
-
+function HomeProblems() {
+  const problems = [
+    ["Enquiries go cold", "Someone fills in your form or sends a message, then waits. By the time anyone replies, they have booked with someone else."],
+    ["Follow-up depends on memory", "Reminders, check-ins and review requests live in someone's head or a spreadsheet. Busy weeks are when they get forgotten."],
+    ["The website does not convert", "Visitors cannot tell what you offer, who it is for, or what to do next, so good traffic turns into very few enquiries."],
+    ["Training nobody finishes", "Long decks and flat documents get skimmed or ignored. Staff and learners need short, clear, interactive material."],
+  ];
   return (
-    <>
+    <section className="v2-section home-problems" id="chapter-problems">
+      <div className="section-wrap">
+        <span className="v2-eyebrow">Sound familiar?</span>
+        <h2 className="v2-display">Four leaks that <em>cost you clients.</em></h2>
+        <p className="home-section-intro">I start with the leak, not the tool. Once we can see where enquiries, bookings or learners drop off, the fix is usually smaller than people expect.</p>
+        <div className="home-grid-4" style={{marginTop:36}}>
+          {problems.map(([title, body], i) => (
+            <Reveal key={title} delay={i * 0.08} className="home-reveal-fill">
+            <article className="home-card">
+              <span className="home-card-num">{String(i+1).padStart(2,"0")}</span>
+              <h3>{title}</h3><p>{body}</p>
+            </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HomePackages() {
+  const packs = [
+    ["Check-up", "1 to 2 weeks", "I review your website, enquiry flow and follow-up, then give you a short fix list in priority order.", ["Where enquiries leak", "What to fix first", "Fixed quote for the build"]],
+    ["Full build", "3 to 5 weeks", "I build the website, CRM pipeline, reminders and follow-up as one system, test it with real scenarios, and train you to run it.", ["Website or landing pages", "CRM and automation setup", "Handover and training"]],
+    ["Ongoing help", "Monthly", "Small fixes, new pages, new workflows and a monthly check that reminders and automations still work.", ["Monthly system check", "Small improvements", "Direct support from me"]],
+  ];
+  return (
+    <section className="v2-section home-packages" id="chapter-start">
+      <div className="section-wrap">
+        <span className="v2-eyebrow">Ways to start</span>
+        <h2 className="v2-display">Start where <em>you are.</em></h2>
+        <p className="home-section-intro">Scope, timing and price are agreed in writing before work begins. No surprise invoices, and no paying for parts you do not need.</p>
+        <div className="home-grid-3" style={{marginTop:36}}>
+          {packs.map(([name, duration, summary, includes], i) => (
+            <Reveal key={name} delay={i * 0.08} className="home-reveal-fill">
+            <article className={i === 1 ? "home-pack-card is-featured" : "home-pack-card"}>
+              <span className="v2-eyebrow">{duration}</span>
+              <h3>{name}</h3><p>{summary}</p>
+              <ul>{includes.map((item) => <li key={item}>{item}</li>)}</ul>
+              <Link className="v2-link" to="/contact">Ask about this <ArrowRight size={14} /></Link>
+            </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HomeAbout() {
+  return (
+    <section className="v2-section home-about-section" id="chapter-about">
+      <div className="section-wrap home-about">
+        <img src={aboutPortrait} alt="James Akingbade" loading="lazy" />
+        <div>
+          <span className="v2-eyebrow">About me</span>
+          <h2 className="v2-display">You hire me directly. <em>I do the work.</em></h2>
+          <p>I'm James Akingbade, an independent digital specialist based in Nigeria and working with clients internationally. The Beakon is my studio name, not an agency with account managers. When you book a call, you speak to the person who will build your system.</p>
+          <p>My background is in English and Literary Studies at Obafemi Awolowo University, which is why clear wording and structure run through everything I build, from a CRM pipeline to a training deck.</p>
+          <p><Link className="v2-link" to="/about">More about me <ArrowUpRight size={14} /></Link>{"  "}<a className="v2-link" href={linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={14} /></a></p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HomeFaq() {
+  const faqs = [
+    ["Do I need GoHighLevel already?", "No. If you already use a CRM, I check whether it can do what you need first. If GoHighLevel is the right fit, I set it up and explain the running costs before you commit."],
+    ["Can you redesign my Wix website?", "Yes. Wix and Wix Studio redesigns are a core service, including structure, copy flow, booking and enquiry forms, and connecting the site to your CRM."],
+    ["What do you need from me to start?", "A short call, access to the tools we agree to use, and your current website or process. I give you a simple checklist, and I do not need your passwords in chat or email."],
+    ["How do time zones work?", "I work from Nigeria (West Africa Time) with clients in other time zones. Calls are booked through my calendar, and most build updates are written, so you can review them in your own time."],
+    ["What happens after handover?", "You get training and plain-language notes for the system I built. If you want ongoing help, that is available monthly, but you are not locked in."],
+  ];
+  return (
+    <section className="v2-section home-faq" id="chapter-faq">
+      <div className="section-wrap">
+        <span className="v2-eyebrow">Questions</span>
+        <h2 className="v2-display">Before you <em>book a call.</em></h2>
+        <div className="v2-faq-list">
+          {faqs.map((item) => (
+            <details className="v2-faq-item" key={item[0]}>
+              <summary>{item[0]}<span className="v2-faq-plus"><Plus size={14} /></span></summary>
+              <p className="v2-faq-answer">{item[1]}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function HomeChecklist() {
+  const subject = encodeURIComponent("Send me the enquiry follow-up checklist");
+  const body = encodeURIComponent("Hi James,\n\nPlease send me the enquiry follow-up checklist.\n\nMy website is: \nWhat I sell is: \n");
+  return (
+    <section className="v2-section home-checklist-section" id="chapter-checklist">
+      <div className="section-wrap home-checklist">
+        <div>
+          <span className="v2-eyebrow">Not ready to book?</span>
+          <h2 className="v2-display">Check where your enquiries <em>go cold.</em></h2>
+          <p>Use this five-minute check on your own business. If you tick two or more, a check-up will probably pay for itself.</p>
+          <ul>
+            {["Enquiries land in more than one inbox, with no single list.", "The first reply depends on someone being free.", "Booked calls and visits get no automatic reminder.", "No follow-up goes out when someone does not reply.", "Nobody asks happy clients for a review, every time."].map((item) => (
+              <li key={item}><CheckCircle2 size={19} color="#e2ae35" />{item}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="home-card">
+          <h3>Want me to look at yours?</h3>
+          <p>Send me your website and I will reply with the first three leaks I can see, in plain language. No pitch deck, no obligation.</p>
+          <p style={{marginTop:20}}><a className="button button-navy" href={`mailto:${email}?subject=${subject}&body=${body}`}>Email me for a mini-audit <ArrowUpRight size={16} /></a></p>
+          <p className="home-note" style={{marginTop:16}}>This opens your email app with the message prepared. Nothing is submitted or stored on this website, and there is no automatic download yet.</p>
+          <p style={{marginTop:18}}><a className="v2-link" href={bookingUrl} target="_blank" rel="noreferrer">Or book a 30-minute intro call <ArrowRight size={14} /></a></p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Home() {
+  const reduceMotion = useReducedMotion();
+  const heroParent = {
+    hidden: {},
+    visible: { transition: { staggerChildren: 0.09, delayChildren: 0.05 } },
+  };
+  const heroChild = {
+    hidden: { opacity: 0, y: 18 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: [0.22, 0.61, 0.36, 1] } },
+  };
+  return (
+    <div className="home-light">
       <ScrollProgress />
-
-      <section
-        className="v2-hero"
-        id="chapter-hero"
-        style={{ "--v2-accent": industry.accent, "--v2-accent-soft": industry.accent }}
-      >
-        <div className="v2-hero-aurora" aria-hidden="true" />
-
-        <div className="section-wrap v2-hero-grid">
+      <section className="home-hero" id="chapter-hero">
+        <div className="section-wrap home-hero-grid">
           <motion.div
-            className="v2-hero-copy"
-            key={`copy-${industry.slug}`}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+            className="home-hero-copy"
+            variants={heroParent}
+            initial={reduceMotion ? false : "hidden"}
+            animate="visible"
           >
-            <span className="v2-eyebrow">{industry.eyebrow}</span>
-
-            <h1 className="v2-display v2-hero-title">
-              {[0, 2].map((index) => (
-                <span key={`${industry.slug}-${index}`}>
-                  {industry.headline[index]}{" "}
-                  <em>{industry.headline[index + 1]}</em>
-                </span>
-              ))}
-            </h1>
-
-            <p className="v2-hero-desc">{industry.promise}</p>
-
-            <IndustryLens active={activeIndustry} onChange={setActiveIndustry} />
-
-            <div className="v2-hero-actions">
-              <a
-                className="button button-gold"
-                href={bookingUrl}
-                target="_blank"
-                rel="noreferrer"
-              >
-                Book a 30-minute call <ArrowUpRight size={17} />
+            <motion.p className="home-hero-name" variants={heroChild}>
+              <strong>James Akingbade</strong> · Independent digital specialist
+            </motion.p>
+            <motion.h1 className="v2-display home-hero-title" variants={heroChild}>
+              I build the website and follow-up systems that turn enquiries into <em>booked clients.</em>
+            </motion.h1>
+            <motion.p className="home-hero-desc" variants={heroChild}>
+              I help service businesses capture, reply to, and follow up every lead: conversion-focused websites, GoHighLevel CRM automation, and clear visual communication, with interactive learning and presentations when your team or clients need training.
+            </motion.p>
+            <motion.div className="home-hero-actions" variants={heroChild}>
+              <a className="button button-navy" href={bookingUrl} target="_blank" rel="noreferrer">
+                Book a 30-minute intro call <ArrowRight size={17} />
               </a>
-              <Link className="v2-link" to={`/industries/${industry.slug}`}>
-                The {industry.short.toLowerCase()} page <ArrowRight size={15} />
-              </Link>
-            </div>
-
-            <div className="v2-hero-meta">
-              <span>THE BEAKON / {industry.short.toUpperCase()}</span>
-              <span>BASED IN NIGERIA · WORKING GLOBALLY</span>
-            </div>
+              <Link className="button button-outline" to="/work">See selected work</Link>
+            </motion.div>
+            <motion.div className="home-hero-meta" variants={heroChild}>
+              <span><MapPin size={15} /> Based in Nigeria, working globally</span>
+              <span><CalendarDays size={15} /> Booking intro calls through my calendar</span>
+              <span><CheckCircle2 size={15} /> You hire me directly, not an agency</span>
+            </motion.div>
+            <motion.dl className="home-stats" variants={heroChild} aria-label="Proof at a glance">
+              <div><dt><Counter value={26} /></dt><dd>projects listed</dd></div>
+              <div><dt><Counter value={4} /></dt><dd>live websites linked</dd></div>
+              <div><dt><Counter value={8} /></dt><dd>published client reviews</dd></div>
+            </motion.dl>
           </motion.div>
-
           <motion.div
-            className="v2-stage"
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.8, delay: 0.1, ease: "easeOut" }}
+            className="home-hero-photo"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.97, y: 14 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.65, delay: 0.15, ease: [0.22, 0.61, 0.36, 1] }}
           >
-            <span className="v2-stage-caption">
-              JAMES AKINGBADE · TECHNOLOGY &amp; DIGITAL SOLUTIONS
-            </span>
-            <div className="v2-stage-orbit" aria-hidden="true" />
-
-            <div className="v2-stage-frame">
-              <img
-                src={portrait}
-                alt="James Akingbade, technology and digital solutions consultant"
-              />
-            </div>
-
-            <div className="v2-stage-note">
-              <span className="v2-stage-note-label">
-                <LensIcon size={12} strokeWidth={1.8} />
-                {industry.short} lens
-              </span>
-              <p>{industry.lensNote}</p>
+            <img src={portrait} alt="James Akingbade, independent digital specialist" />
+            <div className="home-hero-badge">
+              <strong>Websites + CRM follow-up</strong>
+              <span>One specialist, start to finish</span>
             </div>
           </motion.div>
         </div>
       </section>
-
-      <ProofBand />
+      <HomeProblems />
       <Capabilities />
-      <PainSection industry={industry} />
-      <SystemsSection industry={industry} />
-      <IndustryWork industry={industry} />
-      <FeaturedCaseStudy />
-      <PackagesSection industry={industry} />
-
-      <div id="chapter-proof">
-        <HomeReviews eyebrow="07 / CLIENT EXPERIENCES" />
-      </div>
-
-      <FaqSection industry={industry} />
-      <ContactBanner />
-    </>
+      <SelectedWork />
+      <div id="chapter-proof"><HomeReviews eyebrow="Client reviews" /></div>
+      <ProcessSection />
+      <HomePackages />
+      <HomeAbout />
+      <HomeFaq />
+      <HomeChecklist />
+    </div>
   );
 }
 
@@ -1897,7 +2230,7 @@ function IndustryPage() {
 
       <PainSection industry={industry} />
       <SystemsSection industry={industry} />
-      <IndustryWork industry={industry} limit={8} />
+      <SelectedWork industry={industry} />
       <ProcessSection />
       <PackagesSection industry={industry} />
       <FaqSection industry={industry} />
@@ -2053,10 +2386,7 @@ function ProjectDetails() {
   }
 
   if (project.caseStudy) {
-    const CaseStudy =
-      project.slug === "flowpilot-ai"
-        ? FlowPilotCaseStudy
-        : MidlifeCaseStudy;
+    const CaseStudy = caseStudyComponents[project.slug] || MidlifeCaseStudy;
 
     return (
       <>
@@ -2067,6 +2397,21 @@ function ProjectDetails() {
   }
 
   const isWebsite = Boolean(project.liveUrl);
+  const study = project.study;
+
+  // Projects without a written study still get the case study hero. These
+  // facts are read straight off the project record, so nothing is asserted
+  // that the entry does not already say.
+  const facts = [
+    { label: "Type", value: projectType(project) },
+    ...(study?.facts ||
+    [
+      project.category && { label: "Discipline", value: project.category },
+      project.tools?.[0] && { label: "Built with", value: project.tools[0] },
+      project.kind === "video" && { label: "Format", value: "Interactive media" },
+      project.kind === "pdf" && { label: "Format", value: "Presentation deck" },
+    ]).filter(Boolean)];
+
   const gallery = project.images?.length
     ? project.images
     : project.cover
@@ -2080,6 +2425,14 @@ function ProjectDetails() {
     collection[
       (projectIndex - 1 + collection.length) % collection.length
     ];
+
+  const relatedReview = publishedReviews.find((review) =>
+    project.category.includes("Presentation")
+      ? review.service.toLowerCase().includes("presentation")
+      : project.category.includes("Interactive")
+        ? review.service.toLowerCase().includes("genially")
+        : review.name === "holackary"
+  );
 
   return (
     <>
@@ -2099,8 +2452,21 @@ function ProjectDetails() {
 
         <h1>{project.title}</h1>
 
-        <p className="detail-introduction">{project.description}</p>
+        <p className="detail-introduction">
+          {study ? study.positioning : project.description}
+        </p>
         {project.kind && <span className="project-creator-note">Created by James Akingbade · {project.tools.join(" & ")}</span>}
+
+        {facts.length > 0 && (
+          <dl className="cs-facts">
+            {facts.map((fact) => (
+              <div key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd>{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
         <div className="tag-list detail-tags">
           {project.tools?.map((tool) => (
@@ -2157,21 +2523,26 @@ function ProjectDetails() {
 
         <div className="detail-content-grid">
           <div className="detail-section-heading">
-            <span className="eyebrow">01 / THE PROJECT</span>
+            <span className="eyebrow">01 / THE PROBLEM</span>
             <h2>
-              {isWebsite ? "A closer look at the redesign." : project.kind === "video" ? "Watch the experience." : project.kind === "pdf" ? "Explore the presentation." : "An organised approach to the work."}
+              {isWebsite ? "What this site had to fix." : project.kind === "video" ? "Watch the experience." : project.kind === "pdf" ? "Explore the presentation." : "The process that needed organising."}
             </h2>
           </div>
 
           <div className="detail-project-copy">
-            <p>
-              {project.overview || project.description}
-            </p>
+            <p>{project.overview || project.description}</p>
+            {study?.brief?.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </div>
 
-            <h3>
-              {isWebsite ? "Project focus" : "Work shown"}
-            </h3>
-
+        <div className="cs-section">
+          <div className="detail-section-heading">
+            <span className="eyebrow">02 / WHAT JAMES BUILT</span>
+            <h2>Delivered, in plain terms.</h2>
+          </div>
+          <div className="detail-project-copy">
             <ul className="project-work-list">
               {(project.work || []).map((item) => (
                 <li key={item}>
@@ -2180,19 +2551,58 @@ function ProjectDetails() {
                 </li>
               ))}
             </ul>
+            {study?.siteDoes && (
+              <ul className="cs-does">
+                {study.siteDoes.map((item) => (
+                  <li key={item.title}>
+                    <strong>{item.title}</strong>
+                    <span>{item.text}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
 
+        <div className="cs-section">
+          <div className="detail-section-heading">
+            <span className="eyebrow">03 / MY ROLE</span>
+            <h2>You hire me directly.</h2>
+          </div>
+          <div className="detail-project-copy">
+            <p>
+              I handled the {project.category.toLowerCase()} work shown on this page
+              {project.tools?.length ? ` using ${project.tools.join(", ")}` : ""}, and I explain
+              each part in plain language before and during a build, so you always know
+              what is being made and why.
+            </p>
+            <p className="cs-delivered-note">
+              <strong>What was delivered:</strong> {(project.work || []).join("; ")}.
+              {isWebsite
+                ? " The live website is linked on this page so you can explore the finished result yourself."
+                : " Results are only stated on this site where a client has approved them; otherwise this page shows the deliverables themselves."}
+            </p>
             {isWebsite && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="text-link detail-inline-link"
-              >
-                Explore the live website <ArrowUpRight size={17} />
+              <a href={project.liveUrl} target="_blank" rel="noreferrer" className="button button-navy detail-live-button">
+                Visit live website <ArrowUpRight size={17} />
               </a>
             )}
           </div>
         </div>
+
+        {relatedReview && (
+          <div className="cs-section cs-related-review">
+            <div className="detail-section-heading">
+              <span className="eyebrow">CLIENT FEEDBACK</span>
+              <h2>In a client's own words.</h2>
+            </div>
+            <div className="detail-project-copy">
+              <ReviewCard review={relatedReview} />
+              <p><Link className="v2-link" to="/reviews">Read all 8 reviews <ArrowRight size={14} /></Link></p>
+            </div>
+          </div>
+        )}
+
 
         {project.kind === "pdf" && (
           <div className="detail-document-action">
@@ -2255,6 +2665,16 @@ function ProjectDetails() {
             <strong>{nextProject.title}</strong>
           </Link>
         </div>
+
+        <div className="cs-next-cta">
+          <div>
+            <span className="eyebrow">LIKE WHAT YOU SEE?</span>
+            <p>Thirty minutes, no pitch. Bring the problem and I will tell you straight whether I can help.</p>
+          </div>
+          <a className="button button-navy" href={bookingUrl} target="_blank" rel="noreferrer">
+            Book a 30-minute call <ArrowUpRight size={16} />
+          </a>
+        </div>
       </section>
 
       <ContactBanner />
@@ -2313,6 +2733,7 @@ function About() {
             <i />
             <span>DIGITAL EXPERIENCES</span>
           </div>
+          <ProofLinks className="about-proof" />
         </div>
 
         <motion.div
@@ -2621,79 +3042,103 @@ function Services() {
 
 const clientReviews = [
   {
-    name: "ericrichards",
+    name: "ericrichards", service: "PowerPoint presentation",
     rating: "5.0",
     featured: true,
     quote: "Jamie is AMAZING. I recently had the pleasure of working with Jamie on a PowerPoint presentation, and I couldn't be happier! She created a stunning design that exceeded my expectations. Her attention to detail was remarkable, ensuring every slide looked polished and professional. Jamie also went above and beyond, making sure everything was perfect! Her communication was excellent, keeping me updated throughout the process. Plus, the turnaround was incredibly fast. If you need a PowerPoint that stands out, I highly recommend Jamie!",
   },
   {
-    name: "ericaglover870",
+    name: "ericaglover870", service: "Presentation design",
     rating: "5.0",
     featured: true,
     quote: "Jamie O is a visionary! I gave him something close to a blank canvas and he made my presentation come to life! Very impressive person to work with!",
   },
   {
-    name: "holackary",
+    name: "holackary", service: "Client project",
     rating: "5.0",
     featured: true,
     quote: "Jamie - was prompt, knowledgeable and easy to work with. He was enthusiastic from the get go and it was a pleasure working with him. He was very helpful in defining the information he needed to get our project done quickly. Highly recommend!",
   },
   {
-    name: "rguerra7714",
+    name: "rguerra7714", service: "Canva presentation",
     rating: "5.0",
     featured: true,
     quote: "I needed this canva presentation quickly and Jamie delivered! The price was fair for a quick turnaround and the product was exactly what i needed!",
   },
   {
-    name: "mslmastery",
+    name: "mslmastery", service: "Complex project delivery",
     rating: "5.0",
     featured: true,
     quote: "I gave him a very complex project and he delivered.",
   },
-  { name: "nurjei", rating: "4.3", quote: "Very great work" },
-  { name: "riverstonedl", rating: "3.7", quote: "Good communication. The work was completed quickly." },
-  { name: "mew107", rating: "4.0", quote: "Happy with the service from Jamie, would use again" },
-  { name: "marcel_music85", rating: "5.0", quote: "Jamie is good with Genially and knows what needs to happen technically" },
+  { name: "nurjei", service: "Client project", rating: "4.3", quote: "Very great work" },
+  { name: "riverstonedl", service: "Client project", rating: "3.7", quote: "Good communication. The work was completed quickly." },
+  { name: "mew107", service: "Client project", rating: "4.0", quote: "Happy with the service from Jamie, would use again" },
+  { name: "marcel_music85", service: "Genially interactive learning", rating: "5.0", quote: "Jamie is good with Genially and knows what needs to happen technically" },
 ];
 
-function ReviewCarousel({ reviews = clientReviews, className = "", speed = "normal" }) {
-  const trackReviews = [...reviews, ...reviews];
-
+function StarRating({ rating }) {
+  const value = Number(rating);
   return (
-    <div className={`reviews-marquee ${className}`}>
-      <div className={`reviews-marquee-track reviews-marquee-${speed}`}>
-        {trackReviews.map((review, index) => (
-          <article className="review-card review-marquee-card" key={`${review.name}-${index}`}>
-            <div className="review-card-top">
-              <span className="review-rating" aria-label={`${review.rating} out of 5 stars`}>
-                <span className="review-stars" aria-hidden="true">
-                  {Array.from({ length: 5 }, (_, star) => (
-                    <span key={star} className={star < Math.round(Number(review.rating)) ? "is-filled" : ""}>★</span>
-                  ))}
-                </span>
-                <b>{review.rating}</b>
-              </span>
-            </div>
-            <blockquote>“{review.quote}”</blockquote>
-            <div className="review-card-footer">
-              <span className="review-avatar" aria-hidden="true">{review.name.charAt(0).toUpperCase()}</span>
-              <div>
-                <strong>{review.name}</strong>
-                <small>Verified client review</small>
-              </div>
-            </div>
-          </article>
-        ))}
+    <span className="review-rating" aria-label={`${rating} out of 5 stars`}>
+      <span className="review-stars" aria-hidden="true">
+        ★★★★★
+        <span className="review-stars-fill" style={{ width: `${(value / 5) * 100}%` }}>★★★★★</span>
+      </span>
+      <b>{rating}</b>
+    </span>
+  );
+}
+
+function ReviewCard({ review }) {
+  return (
+    <article className="review-card">
+      <div className="review-card-top"><StarRating rating={review.rating} /></div>
+      <blockquote>“{review.quote}”</blockquote>
+      <div className="review-card-footer">
+        <span className="review-avatar" aria-hidden="true">{review.name.charAt(0).toUpperCase()}</span>
+        <div><strong>{review.name}</strong><small className="review-service">{review.service} · Past client review</small></div>
       </div>
+    </article>
+  );
+}
+
+// Reviews page: static masonry columns, each review exactly once.
+// No marquee/motion here (James, v8); the homepage teaser keeps moving.
+function ReviewGrid({ reviews }) {
+  return (
+    <div className="section-wrap reviews-masonry">
+      {reviews.map((review, index) => (
+        <Reveal key={review.name} delay={(index % 3) * 0.07} className="reviews-masonry-item">
+          <ReviewCard review={review} />
+        </Reveal>
+      ))}
     </div>
   );
 }
 
-// Keep the homepage selective: short, high-impact feedback only.
-// The complete collection remains available on the Reviews page.
-const homepageReviews = clientReviews.filter((review) =>
-  ["ericaglover870", "rguerra7714", "mslmastery", "marcel_music85"].includes(review.name)
-);
+// Moving review marquee: one row scrolling, pausing on hover/touch.
+// The duplicated set that makes the loop seamless is aria-hidden so
+// it is never read twice. Homepage shows a few reviews only; the
+// full set lives on /reviews.
+function ReviewMarquee({ reviews }) {
+  return (
+    <div className="review-marquee">
+      <div className="review-marquee-row">
+        <div className="review-marquee-track">
+          {reviews.map((review) => (
+            <ReviewCard key={review.name} review={review} />
+          ))}
+          {reviews.map((review) => (
+            <div key={`dup-${review.name}`} aria-hidden="true" className="review-marquee-dup">
+              <ReviewCard review={review} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Eric Richards' long review is intentionally held back from public display for now.
 const publishedReviews = clientReviews.filter((review) => review.name !== "ericrichards");
@@ -2708,12 +3153,12 @@ function HomeReviews({ eyebrow = "CLIENT EXPERIENCES" }) {
             <h2>Trusted by founders,<br /><span>agencies & creators.</span></h2>
           </div>
           <div className="home-reviews-intro">
-            <p>Good work is best described by the people who experience it. A few words from clients I've worked with.</p>
-            <Link className="text-link" to="/reviews">Explore all reviews <ArrowRight size={17} /></Link>
+            <p>A few recent reviews, in the clients' own words with the exact rating each client gave. Some reviewers knew me as Jamie.</p>
+            <Link className="text-link" to="/reviews">Read all 8 reviews <ArrowRight size={17} /></Link>
           </div>
         </div>
       </div>
-      <ReviewCarousel reviews={homepageReviews} className="home-reviews-marquee" />
+      <ReviewMarquee reviews={publishedReviews.slice(0, 4)} />
     </section>
   );
 }
@@ -2724,12 +3169,12 @@ function Reviews() {
       <section className="reviews-hero section-wrap">
         <span className="eyebrow">THE BEAKON / CLIENT EXPERIENCES</span>
         <h1>Good work.<br /><span>Genuine words.</span></h1>
-        <p>Feedback from people I've had the opportunity to work with, shared in their own words.</p>
+        <p>Feedback from people I've had the opportunity to work with, shared in their own words and with their exact ratings. Some reviewers knew me as Jamie.</p>
         <div className="reviews-summary">
           <strong>08</strong>
           <span>CLIENT REVIEWS</span>
           <i />
-          <span>SHARED ON FIVERR</span>
+          <span>PAST CLIENT REVIEWS</span>
         </div>
       </section>
 
@@ -2741,10 +3186,20 @@ function Reviews() {
           </div>
           <p>Every project is a collaboration. These reviews offer a glimpse into the people, ideas and outcomes behind the work.</p>
         </div>
-        <ReviewCarousel reviews={publishedReviews} className="reviews-page-marquee" speed="slow" />
+        <div className="section-wrap reviews-proof">
+          <div>
+            <strong>Client reviews</strong>
+            <p>8 published reviews, shown in full with exact ratings. Average rating 4.6 out of 5 across the reviews on this page.</p>
+          </div>
+          <div className="reviews-proof-actions">
+            <span className="reviews-proof-note">Reviewers knew me as Jamie / Jamie O</span>
+            <a className="v2-link" href={linkedin} target="_blank" rel="noreferrer">LinkedIn <ArrowUpRight size={14} /></a>
+          </div>
+        </div>
+        <ReviewGrid reviews={publishedReviews} />
         <div className="section-wrap reviews-page-note">
-          <span>SHARED BY CLIENTS ON FIVERR</span>
-          <span>08 REVIEWS <i /> CONTINUOUSLY ROTATING</span>
+          <span>PAST CLIENT REVIEWS</span>
+          <span>08 REVIEWS, SHOWN IN FULL</span>
         </div>
       </section>
       <ContactBanner />
@@ -2787,13 +3242,13 @@ function BookingSection() {
 }
 
 function Contact() {
-  const [form, setForm] = useState({ name: "", email: "", project: "" });
+  const [form, setForm] = useState({ name: "", email: "", service: "Website and follow-up system", budget: "Not sure yet", timeline: "Not sure yet", project: "" });
 
   const submitForm = (event) => {
     event.preventDefault();
     const subject = encodeURIComponent(`Project enquiry from ${form.name}`);
     const body = encodeURIComponent(
-      `Name: ${form.name}\nEmail: ${form.email}\n\nProject details:\n${form.project}`
+      `Name: ${form.name}\nEmail: ${form.email}\nService: ${form.service}\nBudget range: ${form.budget}\nTimeline: ${form.timeline}\n\nProject details:\n${form.project}`
     );
     window.location.href = `mailto:${email}?subject=${subject}&body=${body}`;
   };
@@ -2810,8 +3265,7 @@ function Contact() {
           <span className="eyebrow">GET IN TOUCH</span>
           <h2>Good conversations<br />can lead to <span>good work.</span></h2>
           <p>
-            Share what you're working on, what isn't working as it should,
-            or what you'd like to build. I'll be glad to hear from you.
+            Share what you're working on and what is not working as it should. I read every enquiry myself, and if I cannot help, I will say so plainly.
           </p>
           <a className="contact-method" href={`mailto:${email}`}>
             <Mail size={20} /><span><small>EMAIL</small>{email}</span><ArrowUpRight size={17} />
@@ -2821,6 +3275,9 @@ function Contact() {
           </a>
           <a className="contact-method" href={linkedin} target="_blank" rel="noreferrer">
             <ArrowUpRight size={20} /><span><small>LINKEDIN</small>Connect professionally</span><ArrowUpRight size={17} />
+          </a>
+          <a className="contact-method" href={bookingUrl} target="_blank" rel="noreferrer">
+            <CalendarDays size={20} /><span><small>BOOK A CALL</small>30-minute intro call</span><ArrowUpRight size={17} />
           </a>
           <div className="contact-location"><MapPin size={17} /> Oyo State, Nigeria · Available for remote projects</div>
         </div>
@@ -2845,6 +3302,29 @@ function Contact() {
               onChange={(event) => setForm({ ...form, email: event.target.value })}
               placeholder="you@company.com"
             />
+          </label>
+          <label>
+            What do you need help with?
+            <select value={form.service} onChange={(event) => setForm({ ...form, service: event.target.value })}>
+              <option>Website and follow-up system</option>
+              <option>CRM and automation (GoHighLevel)</option>
+              <option>Website design or redesign</option>
+              <option>Interactive learning or eLearning</option>
+              <option>Presentation design</option>
+              <option>Not sure yet</option>
+            </select>
+          </label>
+          <label>
+            Budget range
+            <select value={form.budget} onChange={(event) => setForm({ ...form, budget: event.target.value })}>
+              <option>Not sure yet</option><option>Under $500</option><option>$500 to $1,500</option><option>$1,500 to $3,000</option><option>Over $3,000</option>
+            </select>
+          </label>
+          <label>
+            Timeline
+            <select value={form.timeline} onChange={(event) => setForm({ ...form, timeline: event.target.value })}>
+              <option>Not sure yet</option><option>As soon as possible</option><option>Within a month</option><option>1 to 3 months</option><option>Just researching</option>
+            </select>
           </label>
           <label>
             What would you like to work on?
@@ -2968,6 +3448,11 @@ function AnimatedRoutes() {
           <Route path="/services" element={<Services />} />
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          <Route path="/insights/:slug" element={<ArticlePage />} />
+          <Route path="/vision-studio" element={<VisionStudioPage />} />
+          <Route path="/vision-studio/preview" element={<VisionStudioPreview />} />
+          <Route path="/vision-studio/success" element={<VisionStudioSuccess />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </motion.div>
@@ -2975,10 +3460,9 @@ function AnimatedRoutes() {
   );
 }
 
-function App() {
+export function AppShell() {
   return (
-    <BrowserRouter>
-      <CursorGlow />
+    <>
       <ScrollToTop />
       <DocumentMeta />
       <div id="top">
@@ -2987,6 +3471,14 @@ function App() {
         <Footer />
       </div>
       <SiteActionBar />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <AppShell />
     </BrowserRouter>
   );
 }

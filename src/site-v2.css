@@ -235,10 +235,7 @@
 
 .v2-hero-title span {
   display: block;
-}
-
-.v2-hero-title span + span {
-  padding-left: clamp(0px, 2vw, 26px);
+  color: var(--v2-cream);
 }
 
 .v2-hero-desc {
@@ -1813,7 +1810,7 @@
   .v2-industry-hero-grid,
   .v2-process,
   .v2-faq {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .v2-stage {
@@ -1831,7 +1828,16 @@
     right: auto;
     bottom: auto;
     width: min(100%, 380px);
+    max-width: 100%;
     margin-top: 24px;
+  }
+
+  .v2-rail {
+    display: none;
+  }
+
+  .v2-stage {
+    overflow: hidden;
   }
 
   .v2-stage-caption {
@@ -1874,30 +1880,86 @@
 
 @media (max-width: 720px) {
   .v2-hero {
-    padding-top: 34px;
+    padding: 24px 0 28px;
+  }
+
+  .v2-hero-grid {
+    position: relative;
+  }
+
+  .v2-hero-byline {
+    display: flex;
+    align-items: center;
+    min-height: 56px;
+    padding-right: 68px;
   }
 
   .v2-hero-title {
-    font-size: clamp(38px, 11vw, 58px);
+    font-size: clamp(30px, 8.75vw, 52px);
+    line-height: 1.04;
+    margin: 16px 0;
   }
 
-  .v2-hero-title span + span {
-    padding-left: 0;
+  .v2-hero-desc {
+    line-height: 1.6;
+    margin-bottom: 20px;
   }
 
-  .v2-lens-track {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: none;
+  .v2-hero-actions {
+    gap: 8px 18px;
+    margin-bottom: 20px;
   }
 
-  .v2-lens-track::-webkit-scrollbar {
+  .v2-hero-actions .button {
+    padding: 12px 14px;
+  }
+
+  .v2-hero-actions .v2-link {
+    min-height: 44px;
+  }
+
+  .v2-hero-meta {
+    padding-top: 14px;
+  }
+
+  .v2-hero .v2-stage {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+  }
+
+  .v2-hero .v2-stage-frame {
+    width: 56px;
+    aspect-ratio: 1;
+    padding: 2px;
+  }
+
+  .v2-hero .v2-stage-frame::before,
+  .v2-hero .v2-stage-frame::after,
+  .v2-hero .v2-stage-orbit {
     display: none;
   }
 
+  .v2-caps {
+    padding-top: 24px;
+  }
+
+  .v2-caps-head {
+    padding-bottom: 12px;
+  }
+
+  .v2-caps-card {
+    padding: 16px;
+  }
+
+  .v2-lens-track {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .v2-lens-tab {
-    flex: 0 0 auto;
+    min-height: 44px;
   }
 
   .v2-stage-note {

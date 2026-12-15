@@ -3023,6 +3023,11 @@ p {
   .about-hero-image {
     width: min(100%, 430px);
     justify-self: center;
+    padding: 0;
+  }
+
+  .about-hero-image::before {
+    display: none;
   }
 
   .about-hero-image img {
